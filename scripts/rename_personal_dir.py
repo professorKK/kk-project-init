@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Rename a project's personal directory and update documentation references.
 
-A project may keep the current user's personal files in a top-level directory
-(historically ``kk/``). This script maintains that directory's command and
+A project may keep the current user's personal files in a top-level directory.
+This script maintains that directory's command and
 memory files, project documentation references, and memory ignore rule.
 
 Usage:
     python3 rename_personal_dir.py --name alice
     python3 rename_personal_dir.py --create --name alice
     python3 rename_personal_dir.py --name alice --old alice
-    python3 rename_personal_dir.py --name alice --old kk --root /path/to/project
+    python3 rename_personal_dir.py --name alice --old previous-name --root /path/to/project
     python3 rename_personal_dir.py --name alice --dry-run
     python3 rename_personal_dir.py --detect
 """
@@ -64,7 +64,7 @@ def find_personal_dir(root: Path, preferred: str | None = None) -> Path | None:
     """Find the personal directory.
 
     Order: explicit ``preferred`` name, ``personal_dir`` from project config,
-    the legacy ``kk/`` directory, then a unique top-level directory containing
+    then a unique top-level directory containing
     ``COMMANDS.md``.  Returns None when nothing is found; raises SystemExit
     when several candidates make the choice ambiguous.
     """
@@ -76,10 +76,6 @@ def find_personal_dir(root: Path, preferred: str | None = None) -> Path | None:
     if isinstance(configured, str) and configured:
         candidate = root / configured
         return candidate if candidate.is_dir() else None
-
-    legacy = root / "kk"
-    if legacy.is_dir():
-        return legacy
 
     candidates = [
         path
@@ -145,15 +141,14 @@ def replace_references(root: Path, old_name: str, new_name: str) -> list[tuple[P
 
     seen: set[Path] = set()
     patterns = [
-        # Absolute paths into this project: /repo/kk/... -> /repo/<name>/...
-        # (does not touch unrelated home paths such as /home/kk/...).
+        # Absolute paths into this project, excluding unrelated home paths.
         (
             re.compile(re.escape(str(root / old_name)) + r"/"),
             f"{root / new_name}/",
         ),
-        # Root-relative references and Markdown links like ``../kk/memory.md``.
+        # Root-relative references and Markdown links to the personal directory.
         (re.compile(rf"(?<![/\w.-])((?:\.\.?/)*){re.escape(old_name)}/"), rf"\g<1>{new_name}/"),
-        # Inline code containing only the directory name: `` `kk` ``.
+        # Inline code containing only the old directory name.
         (re.compile(rf"`{re.escape(old_name)}`"), f"`{new_name}`"),
     ]
     changed: list[tuple[Path, int]] = []
