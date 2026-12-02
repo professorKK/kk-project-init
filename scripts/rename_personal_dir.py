@@ -2,13 +2,13 @@
 """Rename a project's personal directory and update documentation references.
 
 A project may keep the current user's personal files in a top-level directory
-(historically ``kk/``). This script renames that directory and updates only
-documentation references such as ``kk/COMMANDS.md``; it never touches code or
-absolute home paths like ``/home/<user>/...``.
+(historically ``kk/``). This script maintains that directory's command and
+memory files, project documentation references, and memory ignore rule.
 
 Usage:
     python3 rename_personal_dir.py --name alice
     python3 rename_personal_dir.py --create --name alice
+    python3 rename_personal_dir.py --name alice --old alice
     python3 rename_personal_dir.py --name alice --old kk --root /path/to/project
     python3 rename_personal_dir.py --name alice --dry-run
     python3 rename_personal_dir.py --detect
@@ -24,6 +24,8 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+
+from project_memory import MEMORY_FILE, create_memory, ensure_memory_ignored, remove_memory_ignore
 
 NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
 DOC_FILES = ("AGENTS.md", "CLAUDE.md", "README.md")
@@ -92,10 +94,9 @@ def find_personal_dir(root: Path, preferred: str | None = None) -> Path | None:
     return None
 
 
-def rename_dir(root: Path, old: Path, new: Path) -> None:
+def rename_dir(root: Path, old: Path, new: Path, *, in_git: bool) -> None:
     if new.exists():
         raise SystemExit(f"目标目录已存在：{new}")
-    in_git = git_root(root) == root
     if in_git:
         try:
             subprocess.run(
@@ -113,19 +114,21 @@ def rename_dir(root: Path, old: Path, new: Path) -> None:
     shutil.move(str(old), str(new))
 
 
-def create_personal_dir(root: Path, name: str, dry_run: bool = False) -> None:
-    """Create ``<name>/COMMANDS.md`` from the bundled template."""
+def create_personal_dir(root: Path, name: str, *, in_git: bool, dry_run: bool = False) -> None:
+    """Create command and local memory files from the bundled templates."""
     dest = root / name
-    if dest.exists():
+    if dest.exists() or dest.is_symlink():
         raise SystemExit(f"目标目录已存在：{dest}")
     template = Path(__file__).resolve().parent.parent / "references" / "COMMANDS.template.md"
     if not template.is_file():
         raise SystemExit(f"找不到命令记录模板：{template}")
     if dry_run:
-        print(f"dry-run：将创建 {dest}/ 和 {dest / 'COMMANDS.md'}（模板：{template}）")
+        print(f"dry-run：将创建 {dest}/COMMANDS.md 和 {dest}/{MEMORY_FILE}，并写入记忆排除规则。")
         return
+    ensure_memory_ignored(root, dest, in_git=in_git)
     dest.mkdir(parents=True)
     shutil.copyfile(template, dest / "COMMANDS.md")
+    create_memory(dest)
     print(f"已创建个人目录：{dest}/")
     print(f"已创建命令记录：{dest / 'COMMANDS.md'}")
 
@@ -148,8 +151,8 @@ def replace_references(root: Path, old_name: str, new_name: str) -> list[tuple[P
             re.compile(re.escape(str(root / old_name)) + r"/"),
             f"{root / new_name}/",
         ),
-        # ``kk/COMMANDS.md`` and bare ``kk/`` (but not ``/home/kk/...``).
-        (re.compile(rf"(?<![/\w-]){re.escape(old_name)}/"), f"{new_name}/"),
+        # Root-relative references and Markdown links like ``../kk/memory.md``.
+        (re.compile(rf"(?<![/\w.-])((?:\.\.?/)*){re.escape(old_name)}/"), rf"\g<1>{new_name}/"),
         # Inline code containing only the directory name: `` `kk` ``.
         (re.compile(rf"`{re.escape(old_name)}`"), f"`{new_name}`"),
     ]
@@ -171,6 +174,14 @@ def replace_references(root: Path, old_name: str, new_name: str) -> list[tuple[P
             path.write_text(new_text, encoding="utf-8")
             changed.append((path, count))
     return changed
+
+
+def rename_configured_personal_dir(root: Path, old_name: str, new_name: str) -> None:
+    config = read_config(root)
+    if config.get("personal_dir") == old_name:
+        config["personal_dir"] = new_name
+        (root / CONFIG_REL).write_text(json.dumps(config, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(f"已更新项目配置：{CONFIG_REL}")
 
 
 def detect(root: Path, preferred: str | None) -> dict:
@@ -236,7 +247,7 @@ def main() -> int:
     parser.add_argument(
         "--create",
         action="store_true",
-        help="新建个人目录和 COMMANDS.md（而不是重命名旧目录）",
+        help="新建个人目录、COMMANDS.md 和本地 memory.md",
     )
     parser.add_argument("--old", default=None, help="原个人目录名；默认自动查找")
     parser.add_argument("--root", default=None, help="项目根目录；默认自动定位")
@@ -249,7 +260,9 @@ def main() -> int:
     args = parser.parse_args()
 
     start = Path(args.root).resolve() if args.root else Path.cwd()
-    root = git_root(start) or start
+    repository = git_root(start)
+    root = repository or start
+    in_git = repository is not None
 
     if args.detect:
         print(json.dumps(detect(root, args.old), ensure_ascii=False, indent=2))
@@ -269,7 +282,7 @@ def main() -> int:
             return 2
         if not check_name(args.name):
             return 2
-        create_personal_dir(root, args.name, args.dry_run)
+        create_personal_dir(root, args.name, in_git=in_git, dry_run=args.dry_run)
         return 0
 
     if not check_name(args.name):
@@ -284,21 +297,35 @@ def main() -> int:
         return 0
 
     new = root / args.name
+    if old.parent != root or old.is_symlink():
+        print(f"个人目录必须是项目根目录下的普通一级目录：{old}", file=sys.stderr)
+        return 1
     if old == new:
         print(f"个人目录已经是 {args.name}/，无需重命名。")
+        if args.dry_run:
+            print(f"dry-run：将准备 {args.name}/{MEMORY_FILE} 和记忆排除规则。")
+            return 0
+        ensure_memory_ignored(root, old, in_git=in_git)
+        create_memory(old)
         return 0
 
     print(f"仓库根目录：{root}")
     print(f"个人目录：{old.name}/ -> {args.name}/")
-    if new.exists():
+    if new.exists() or new.is_symlink():
         print(f"目标目录已存在：{new}", file=sys.stderr)
         return 1
     if args.dry_run:
         print("dry-run：未做任何改动。")
         return 0
 
-    rename_dir(root, old, new)
+    ensure_memory_ignored(root, old, in_git=in_git)
+    ensure_memory_ignored(root, new, in_git=in_git)
+    rename_dir(root, old, new, in_git=in_git)
     changed = replace_references(root, old.name, args.name)
+    rename_configured_personal_dir(root, old.name, args.name)
+    remove_memory_ignore(root, old)
+    ensure_memory_ignored(root, new, in_git=in_git)
+    create_memory(new)
     print("已重命名个人目录。")
     if changed:
         print("已更新路径引用：")

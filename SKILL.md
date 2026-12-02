@@ -1,6 +1,6 @@
 ---
 name: kk-project-init
-description: 项目初始化工作流，仅限显式调用 /kk-project-init
+description: 初始化个人工作区、命令速查和本地项目记忆，仅限显式调用 /kk-project-init
 disable-model-invocation: true
 ---
 
@@ -17,9 +17,9 @@ disable-model-invocation: true
 1. 确认根目录 `CLAUDE.md` 已由 Claude Code 的 `/init` 生成（没有就停下来提醒用户）。
 2. 读取项目根的可选配置 `.claude/project-init.json`；没有就按仓库实际情况推断。
 3. **询问用户的英文名称（必须步骤）；用户不输入、直接回车或输入为空时，回退到当前系统用户名。**
-4. 按用户选择新建或重命名个人目录；新建时创建 `<name>/` 和 `<name>/COMMANDS.md`（含命令记录规则），重命名时更新文档中的路径引用。
+4. 按用户选择新建、沿用或重命名个人目录。新建时写入命令速查模板，所有启用个人目录的分支都准备 `<name>/memory.md` 和对应的 Git 排除规则。
 5. 把英文 `CLAUDE.md` 翻译成简体中文（可配置关闭）。
-6. 合并项目规则：优先使用目标仓库的 `AGENTS.md`；没有时询问是否追加通用规则模板。
+6. 合并项目规则，优先使用目标仓库的 `AGENTS.md`。启用个人目录时，在项目规则中接入记忆能力。
 7. 按配置创建项目所需目录（默认不创建）。
 8. 验证改动。
 9. 按项目约定提交（有提交脚本就用，否则用标准 git；不 push）。
@@ -97,8 +97,8 @@ ls -d */COMMANDS.md 2>/dev/null
 
 改动前用简短列表说明将要做的事，并等待用户确认。如果没有个人目录，先问用户新建还是跳过。只列出实际会执行的步骤，例如：
 
-1. 新建 `<name>/` 和 `<name>/COMMANDS.md`（含命令记录规则）；或把 `kk/` 重命名为 `<name>/`（按实际分支）。
-2. 更新 `AGENTS.md`、`CLAUDE.md`、`README.md` 和 `docs/**/*.md` 中的旧路径引用（仅重命名分支）。
+1. 新建、沿用或重命名个人目录（按实际分支），准备 `<name>/memory.md`、`.gitignore` 排除规则及记忆使用说明。新建时同时创建 `<name>/COMMANDS.md`。
+2. 更新文档和项目配置中的旧目录引用（仅重命名分支）。
 3. 把 `CLAUDE.md` 翻译成简体中文。
 4. 合并项目规则（来源：`AGENTS.md`）。
 5. 创建 `.claude/project-init.json` 中列出的目录（如果有）。
@@ -122,16 +122,24 @@ python3 <skill-dir>/scripts/rename_personal_dir.py --create --dry-run
 python3 <skill-dir>/scripts/rename_personal_dir.py --create
 ```
 
-脚本会创建 `<name>/`，并把 `<skill-dir>/references/COMMANDS.template.md` 复制为 `<name>/COMMANDS.md`。模板包含“功能 → 命令”的记录规则；不要预先写入未使用过的命令。
+脚本会从 [命令模板](references/COMMANDS.template.md) 和 [记忆模板](references/MEMORY.template.md) 创建 `<name>/COMMANDS.md` 与 `<name>/memory.md`，并将 `/<name>/memory.md` 加入根目录 `.gitignore`。两个记录区从空白开始。
 
-建议询问用户是否写入项目配置，便于后续识别：
+建议询问用户是否将 `personal_dir` 写入项目配置，便于后续识别。已有配置时合并该字段。没有配置文件时可用：
 
 ```bash
 mkdir -p .claude
 printf '{"personal_dir":"<name>"}\n' > .claude/project-init.json
 ```
 
-**重命名分支**（项目已有个人目录）：
+**沿用分支**（个人目录已存在且名称不变）：
+
+```bash
+python3 <skill-dir>/scripts/rename_personal_dir.py --old <name> --name <name>
+```
+
+脚本补建缺失的 `memory.md` 和排除规则。多次执行会保留已有记忆内容。
+
+**重命名分支**（项目已有个人目录且需要改名）：
 
 优先运行本 skill 自带的脚本（`<skill-dir>` 是 SKILL.md 所在目录）：
 
@@ -143,12 +151,13 @@ python3 <skill-dir>/scripts/rename_personal_dir.py --name <name>
 
 - 自动定位 git 仓库根目录和个人目录；个人目录可用 `--old` 指定；
 - 优先用 `git mv` 重命名，失败时回退到普通 `mv`；
-- 只修改 `AGENTS.md`、`CLAUDE.md`、`README.md` 和 `docs/**/*.md` 中的旧目录引用；
+- 迁移已有 `memory.md` 并更新根目录 `.gitignore` 的精确排除规则，缺少记忆时从空白模板创建；
+- 更新 `AGENTS.md`、`CLAUDE.md`、`README.md` 和 `docs/**/*.md` 中的旧目录引用，以及配置中匹配旧目录名的 `personal_dir`；
 - 不会误改 `/home/<user>/...` 这类主目录绝对路径；
 - 找不到个人目录时说明并跳过，不报错；
 - 打印每个文件的替换数量。
 
-没有个人目录时不要运行脚本，直接进入下一步。脚本不可用时，手动 `mv` 后用 `rg` 查找引用并逐条更新。
+用户选择跳过个人目录时，继续翻译和合并其他规则。脚本不可用时，按同样顺序操作，先写好精确排除规则，再新建或移动记忆文件，最后核对路径引用。如果 Git 已跟踪记忆文件，报告给用户并保留现有记忆，单独处理索引后再继续迁移。
 
 ### 5. 翻译 CLAUDE.md
 
@@ -170,6 +179,12 @@ python3 <skill-dir>/scripts/rename_personal_dir.py --name <name>
 3. 如果来源文件不存在，或没有可识别的规则章节，询问用户是否追加本 skill 的通用规则模板 `<skill-dir>/references/rules.md`。**不要默认把规则强加给项目。**
 4. 不要删除 `CLAUDE.md` 中原有的项目说明；规则是追加/合并，不是覆盖。
 5. 规则与来源冲突时，以来源文件为准；无法确认的行为标记“待验证”，不要凭空编造。
+
+**接入项目记忆**。只在用户启用个人目录时执行：
+
+- 在目标项目根目录的 `AGENTS.md` 中加入 [记忆能力规则](references/memory-rules.md)，把 `<name>` 替换为实际目录名。缺少 `AGENTS.md` 时先创建。已有记忆规则时沿用项目的约定，核对路径，并按模板补齐缺失条款，包括确认后本轮写入和同一聊天中重读规则的条件。此步骤独立于通用规则模板的合并选择。
+- 在 `CLAUDE.md` 中复用已有记忆指引。缺少时，加入一条指引，例如「开始项目任务时，先读取 [AGENTS.md 的记忆能力](AGENTS.md#记忆能力)，再查看 `<name>/memory.md` 中的相关条目。」
+- 保留已有记忆。初始化新文件时使用空白模板，之后只在出现有依据且长期有用的信息时添加条目。
 
 ### 7. 创建项目目录
 
@@ -198,6 +213,11 @@ test -d <name> && test -f <name>/COMMANDS.md
 # 新个人目录存在，旧目录不存在（如果执行了重命名）
 test -d <name> && test ! -d <old>
 
+# 记忆文件及指引存在。Git 项目额外检查排除状态和索引
+test -f <name>/memory.md && rg -n 'memory\.md' AGENTS.md CLAUDE.md
+git check-ignore -v -- <name>/memory.md
+git ls-files -- <name>/memory.md  # 应无输出
+
 # 配置的目录存在（如果创建了）
 ls -d <dir1> <dir2>
 
@@ -219,14 +239,14 @@ git add <本次改动文件>
 git commit -m "$(date +%y%m%d)：初始化项目（<name>）并合并项目规则"
 ```
 
-- 不要 `git add .` 把无关改动一起提交。
+- 只暂存本次可提交的文件。`<name>/memory.md` 本地保留，提交前确认它未被 Git 跟踪。
 - 不是 git 仓库时跳过提交，并在报告中说明。
 - 提交脚本只做 add + commit 时不代表已 push；需要时提醒用户手动 `git push`。
 
 ## 常见问题
 
 - **没有 CLAUDE.md**：先让用户运行 `/init`，不要代替。
-- **没有个人目录**：询问用户是新建还是跳过；新建时创建 `<name>/COMMANDS.md`，跳过时继续翻译和规则合并。不要未经询问就创建。
+- **没有个人目录**：询问用户是新建还是跳过。新建时创建 `<name>/COMMANDS.md` 与 `<name>/memory.md`，跳过时继续翻译和合并其他规则。
 - **新建时目标目录已存在**：不要覆盖；询问用户改用重命名或换一个名字。
 - **名字含中文**：优先建议英文名；用户坚持时确认后使用，并提醒可能影响命令行/跨平台。
 - **用户不输入名称**：使用当前系统用户名；如果净化后为空，再请用户输入一个英文名。
