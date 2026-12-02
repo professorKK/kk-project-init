@@ -210,15 +210,15 @@ git status --short
 ### 9. 提交
 
 - 先看 `git status --short`。
-- 如果配置了 `commit_script`，或根目录存在可执行的 `./git-update.sh`，运行它并传入本次说明。脚本自己决定 add/commit 行为。
+- 在 Git 仓库中执行提交时，提交标题必须使用 `YYMMDD：变化内容`，例如 `261202：更新 Git 提交规则`。日期取提交当天，使用全角冒号，冒号后简述本次实际改动。
+- 如果配置了 `commit_script`，或根目录存在可执行的 `./git-update.sh`，按脚本接口传入说明，确保最终标题符合上述格式。脚本已生成所需日期前缀时，只传变化内容。
 - 否则，只有在用户确认后才用标准 git：
 
 ```bash
 git add <本次改动文件>
-git commit -m "初始化项目（<name>）"
+git commit -m "$(date +%y%m%d)：初始化项目（<name>）并合并项目规则"
 ```
 
-- 提交信息用 `初始化项目（<name>）`，名称来自第 2 步。
 - 不要 `git add .` 把无关改动一起提交。
 - 不是 git 仓库时跳过提交，并在报告中说明。
 - 提交脚本只做 add + commit 时不代表已 push；需要时提醒用户手动 `git push`。
