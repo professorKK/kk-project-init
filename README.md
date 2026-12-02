@@ -1,73 +1,60 @@
 # kk-project-init
 
-一键把刚克隆的项目初始化成个人工作区。Claude Code Skill，只通过 `/kk-project-init` 手动调用，不自动触发。
+![不用反复交代项目规矩，换个聊天也能从可选的本地记忆接着做](assets/project-overview.png)
 
-## 功能
+## 1. 如何安装
 
-首次配置项目时运行。已有工作区也可以运行来补齐本地项目记忆。会按项目情况执行这些步骤：
-
-- 确认根目录有 `CLAUDE.md` 或 `AGENTS.md`。两者都没有时，提醒用户先运行 `/init`
-- 按序号询问英文名、是否使用 AI 记忆功能，并确认执行计划。名称默认使用系统用户名，也可以直接输入自定义名字。启用记忆功能时准备本地 `memory.md`，新建时附带 `COMMANDS.md` 命令速查模板
-- 将 `CLAUDE.md` 重命名为 `AGENTS.md`，并按配置翻译英文内容。已有 `AGENTS.md` 时，先合并并保留两份文档中的项目说明和规则，再移除旧文件
-- 在 `AGENTS.md` 中维护项目规则。已有规则时沿用，缺少时默认加入「项目强制规则」
-- 按 `.claude/project-init.json` 创建项目所需目录（默认不创建）
-- 验证改动，并按项目约定提交（不 push），提交标题使用 `YYMMDD：变化内容`
-
-## 安装
+在项目根目录执行以下命令，将技能安装到当前项目：
 
 ```bash
-git clone <repo-url> ~/.claude/skills/kk-project-init
+git clone https://github.com/professorKK/kk-project-init.git .claude/skills/kk-project-init
 ```
 
-目录名保持 `kk-project-init`。仓库根目录是 Claude Code 版本，保留 `disable-model-invocation: true`，因此只适用于 Claude Code；跨端分发的便携版本见下节。
-
-## 使用
-
-1. 如果项目根目录没有 `CLAUDE.md` 和 `AGENTS.md`，运行 `/init` 生成 `CLAUDE.md`
-2. 输入 `/kk-project-init`
-
-## 合规与分发
-
-Claude Code 扩展字段（例如 `disable-model-invocation`）不属于通用 Agent Skills 规范。Claude.ai、Skills API 和 `.skill` 打包只允许 `name`、`description`、`license`、`compatibility`、`metadata`、`allowed-tools` 六个 frontmatter 字段，直接打包仓库根目录会失败。
-
-需要跨端分发时，生成可移植版本：
+如果希望在所有项目中使用，可以安装到用户级目录：
 
 ```bash
-python3 scripts/build_portable.py
-python3 /path/to/skill-creator/scripts/quick_validate.py dist/kk-project-init
+git clone https://github.com/professorKK/kk-project-init.git ~/.claude/skills/kk-project-init
 ```
 
-`dist/kk-project-init/` 会：
+在目标项目的 Claude Code 会话中输入 `/kk-project-init`。如果项目根目录还没有 `CLAUDE.md` 或 `AGENTS.md`，先运行 `/init` 生成项目指引。
 
-- 去掉 `disable-model-invocation` 等 Claude Code 专属字段；
-- 把 `${CLAUDE_SKILL_DIR}` 改写为相对脚本路径；
-- 把 `/init` 等 Claude Code 专属说法改成通用说法；
-- 加上“未被显式请求时停止”的正文提示。
+其他支持 Agent Skills 的客户端可以运行 `python3 scripts/build_portable.py`，使用生成的 `dist/kk-project-init/` 作为安装来源。仓库根目录是 Claude Code 专用版。
 
-不要直接打包仓库根目录。
+## 2. 我可以替你解决什么烦恼？
 
-## 项目记忆
+**每次让 AI 干活，都要重复交代项目规矩。** 改完代码要同步文档，跑完测试要清理临时文件，提交也有固定格式。我可以帮你把这些常用约束写进 `AGENTS.md`，以后在这个项目里交代任务时，可以少重复一遍。
 
-启用个人目录后，记忆规则写在项目根目录的 `AGENTS.md`，记忆保存在 `<name>/memory.md`。如果已初始化过项目，再运行 `/kk-project-init`，输入原目录名并选择「使用现有记忆载体」即可补齐。改名时原有记忆会随目录移动，同时更新文档和 `.gitignore` 中的路径。
+**换个聊天，又得从头解释项目背景。** 当初为什么选这个方案、哪些决定已经确认、项目做到哪一步了？如果你启用 AI 记忆，我可以把这些信息记在项目的本地文件里。下次聊天能访问这份文件，就可以接着做。
 
-记忆用于保存后续会用到的项目背景、设计决定、硬件选型、长期偏好和项目进展。每条写日期和来源，区分已确认状态与待验证事项。同一主题发生变化时更新原条目，最新条目置顶。你可以要求记录、查看来源、纠正或删除条目。具体格式见 [记忆能力规则](references/rules.md#记忆能力) 和 [空白记忆模板](references/MEMORY.template.md)。
+## 3. 约束和记忆如何工作
 
-根目录 `.gitignore` 使用 `/<name>/memory.md` 精确排除记忆文件。该文件默认随本地工作区使用，能访问工作区的人或工具可能读取它。换到其他聊天或工作区时，需要能访问这份文件才能使用其中的记忆。
+### 项目约束
 
-## 配置（可选）
+- **统一项目指引。** 只有 `CLAUDE.md` 时，将它重命名为 `AGENTS.md`。两份文件都存在时，先把项目说明和独有规则合并进 `AGENTS.md`，核对后再移除旧文件。只有 `AGENTS.md` 时直接沿用。迁移英文说明时默认翻译为简体中文，可通过配置关闭。
+- **沿用已有规则。** 默认保留项目已有的规则。如果配置了其他 `rules_source`，就合并该文件中的规则章节，冲突时以配置的来源为准。
+- **补齐缺失规则。** 合并后仍没有可识别的规则章节时，默认加入「项目强制规则」。这一步随初始化计划一起确认，跳过记忆也会执行。 [查看完整规则模板](references/rules.md#项目强制规则)
 
-项目根目录的 `.claude/project-init.json`：
+| 约束 | 具体要求 |
+| --- | --- |
+| 测试与临时文件清理 | 记录验证产生的临时文件，按要求逐项清理并核对。 |
+| 文档同步 | 功能、命令或路径变化时，同步更新相关文档。 |
+| 命令速查 | 项目使用 `COMMANDS.md` 时，只收录实际运行过且确认可用的命令。 |
+| Git 提交 | 按项目约定提交，标题采用 `YYMMDD：变化内容`。推送单独执行。 |
+| 模块化 | 按功能组织代码，通过清晰的公开接口连接模块。 |
 
-```json
-{
-  "personal_dir": "your-name",
-  "rules_source": "AGENTS.md",
-  "data_dirs": [],
-  "commit_script": "./git-update.sh",
-  "translate_claude_md": true
-}
-```
+### AI 记忆（可选）
 
-## License
+这个记忆功能的灵感来自 Muse。
 
-MIT，见 [LICENSE](LICENSE)。
+1. **启用。** 选择「新建记忆载体」后，技能会在 `<name>/` 中创建空白的 `memory.md` 和命令速查模板 `COMMANDS.md`，并在 `AGENTS.md` 中写入记忆读写规则。
+2. **读取和记录。** AI 开始项目任务时读取相关条目。用户明确要求记住的信息，以及已确认且会影响后续工作的背景、决定或进展，可以写入记忆。每条注明日期和来源，区分已确认状态与待验证事项。同一主题更新原条目，最新更新置顶。你也可以要求查看、纠正或删除条目。
+3. **再次运行。** 沿用原目录会保留已有记忆，只补齐缺失设置。确认改名后，记忆会随目录迁移，相关路径和 Git 排除规则也会一起更新。选择「不使用记忆功能（跳过）」会跳过本次记忆设置，已有文件和规则会保留。
+4. **本地保存。** 根目录的 `.gitignore` 会精确排除 `/<name>/memory.md`。该文件保存在当前工作区，新聊天需要能访问它。请勿写入密码、密钥或验证码。如果文件已被 Git 跟踪，需要单独处理 Git 索引。 [查看记忆读写规则](references/rules.md#记忆能力) · [查看空白模板](references/MEMORY.template.md)
+
+### 可选配置
+
+在项目根目录的 `.claude/project-init.json` 中可设置 `personal_dir`（个人目录名）、`rules_source`（规则来源）、`translate_claude_md`（是否翻译）、`data_dirs`（额外项目目录）和 `commit_script`（提交脚本）。 [查看配置示例和完整流程](SKILL.md)
+
+---
+
+MIT 许可证。 [查看许可证](LICENSE)
