@@ -6,10 +6,10 @@
 
 首次配置项目时运行。已有工作区也可以运行来补齐本地项目记忆。会按项目情况执行这些步骤：
 
-- 确认根目录 `CLAUDE.md` 已由 `/init` 生成，没有就停止并提醒
-- 询问你的英文名，新建、沿用或重命名个人目录，并为该目录准备 `memory.md`。新建时附带 `COMMANDS.md` 命令速查模板
-- 把英文 `CLAUDE.md` 翻译成简体中文（可配置关闭）
-- 合并 `AGENTS.md` 中的「项目强制规则」章节
+- 确认根目录有 `CLAUDE.md` 或 `AGENTS.md`。两者都没有时，提醒用户先运行 `/init`
+- 按序号询问英文名、是否使用 AI 记忆功能，并确认执行计划。名称默认使用系统用户名，也可以直接输入自定义名字。启用记忆功能时准备本地 `memory.md`，新建时附带 `COMMANDS.md` 命令速查模板
+- 将 `CLAUDE.md` 重命名为 `AGENTS.md`，并按配置翻译英文内容。已有 `AGENTS.md` 时，先合并并保留两份文档中的项目说明和规则，再移除旧文件
+- 在 `AGENTS.md` 中维护项目规则。已有规则时沿用，缺少时默认加入「项目强制规则」
 - 按 `.claude/project-init.json` 创建项目所需目录（默认不创建）
 - 验证改动，并按项目约定提交（不 push），提交标题使用 `YYMMDD：变化内容`
 
@@ -23,7 +23,7 @@ git clone <repo-url> ~/.claude/skills/kk-project-init
 
 ## 使用
 
-1. 在项目根目录运行 `/init`，生成 `CLAUDE.md`
+1. 如果项目根目录没有 `CLAUDE.md` 和 `AGENTS.md`，运行 `/init` 生成 `CLAUDE.md`
 2. 输入 `/kk-project-init`
 
 ## 合规与分发
@@ -48,7 +48,7 @@ python3 /path/to/skill-creator/scripts/quick_validate.py dist/kk-project-init
 
 ## 项目记忆
 
-启用个人目录后，规则写在项目根目录的 `AGENTS.md`，`CLAUDE.md` 提供入口，记忆保存在 `<name>/memory.md`。如果已初始化过项目，再运行 `/kk-project-init` 并选择沿用原目录即可补齐。改名时原有记忆会随目录移动，同时更新文档和 `.gitignore` 中的路径。
+启用个人目录后，记忆规则写在项目根目录的 `AGENTS.md`，记忆保存在 `<name>/memory.md`。如果已初始化过项目，再运行 `/kk-project-init`，输入原目录名并选择「使用现有记忆载体」即可补齐。改名时原有记忆会随目录移动，同时更新文档和 `.gitignore` 中的路径。
 
 记忆用于保存后续会用到的项目背景、设计决定、硬件选型、长期偏好和项目进展。每条写日期和来源，区分已确认状态与待验证事项。同一主题发生变化时更新原条目，最新条目置顶。你可以要求记录、查看来源、纠正或删除条目。具体格式见 [记忆能力规则](references/rules.md#记忆能力) 和 [空白记忆模板](references/MEMORY.template.md)。
 

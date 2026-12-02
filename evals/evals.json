@@ -3,38 +3,41 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "帮我初始化 /tmp/kk-init-eval-new 这个项目。它已经用 /init 生成了 CLAUDE.md，也有 AGENTS.md；请运行 /kk-project-init，我的英文名是 alice，选择新建个人目录。",
-      "expected_output": "创建 alice/COMMANDS.md 和 alice/memory.md；.gitignore 添加 /alice/memory.md；AGENTS.md 包含“记忆能力”章节；CLAUDE.md 翻译为中文并合并项目规则；提交标题符合 YYMMDD：变化内容。",
+      "prompt": "帮我初始化 /tmp/kk-init-eval-new 这个项目。它已经用 /init 生成了 CLAUDE.md，也有 AGENTS.md；请运行 /kk-project-init，我的英文名是 alice，选择新建记忆载体。",
+      "expected_output": "创建 alice/COMMANDS.md 和 alice/memory.md；.gitignore 添加 /alice/memory.md；AGENTS.md 包含“记忆能力”章节；CLAUDE.md 的项目说明翻译后与原有规则合并到 AGENTS.md，旧文件移除；提交标题符合 YYMMDD：变化内容。",
       "files": [],
       "expectations": [
         "存在 alice/COMMANDS.md 和 alice/memory.md",
+        "Claude Code 中使用带编号的 AskUserQuestion 原生菜单，选择自定义后进入原生输入流程",
         ".gitignore 包含精确排除规则 /alice/memory.md",
         "AGENTS.md 包含“记忆能力”章节",
-        "CLAUDE.md 为中文且包含“项目强制规则”",
+        "AGENTS.md 保留翻译后的项目说明和已有项目强制规则，CLAUDE.md 不存在",
         "提交标题匹配 ^[0-9]{6}："
       ]
     },
     {
       "id": 2,
       "prompt": "项目 /tmp/kk-init-eval-rename 里已经有 kk/COMMANDS.md 和 kk/memory.md，CLAUDE.md 是英文的。请运行 /kk-project-init，把我的个人目录改名为 bob，并保留已有记忆。",
-      "expected_output": "bob/ 存在、kk/ 不存在；bob/memory.md 保留原 kk/memory.md 的内容；.gitignore 从 /kk/memory.md 更新为 /bob/memory.md；AGENTS.md、CLAUDE.md、README.md 和 docs 中的旧路径更新；提交标题符合 YYMMDD：变化内容。",
+      "expected_output": "bob/ 存在、kk/ 不存在；bob/memory.md 保留原 kk/memory.md 的内容；.gitignore 从 /kk/memory.md 更新为 /bob/memory.md；CLAUDE.md 重命名为 AGENTS.md，AGENTS.md、README.md 和 docs 中的旧路径更新；提交标题符合 YYMMDD：变化内容。",
       "files": [],
       "expectations": [
         "存在 bob/ 且不存在 kk/",
         "bob/memory.md 保留了原 kk/memory.md 的内容",
         ".gitignore 包含 /bob/memory.md 且不再包含 /kk/memory.md",
+        "CLAUDE.md 已重命名为 AGENTS.md，原项目说明得以保留",
         "文档中不再出现 kk/ 旧路径引用",
         "提交标题匹配 ^[0-9]{6}："
       ]
     },
     {
       "id": 3,
-      "prompt": "项目 /tmp/kk-init-eval-skip 已有 CLAUDE.md 和 AGENTS.md，没有个人目录。请运行 /kk-project-init，跳过个人目录，只翻译 CLAUDE.md 并合并项目规则。",
-      "expected_output": "不创建个人目录；CLAUDE.md 翻译为中文并包含项目强制规则；不在 AGENTS.md 中写入记忆能力章节；提交标题符合 YYMMDD：变化内容。",
+      "prompt": "项目 /tmp/kk-init-eval-skip 已有 CLAUDE.md 和 AGENTS.md，没有可识别的项目强制规则，也没有个人目录。请运行 /kk-project-init，跳过 AI 记忆功能，将 CLAUDE.md 的项目说明翻译后迁移到 AGENTS.md。",
+      "expected_output": "不创建个人目录；AGENTS.md 包含翻译后的项目说明及默认加入的项目强制规则，CLAUDE.md 已移除；不在 AGENTS.md 中写入记忆能力章节；提交标题符合 YYMMDD：变化内容。",
       "files": [],
       "expectations": [
         "根目录没有新增包含 COMMANDS.md 的一级目录",
-        "CLAUDE.md 为中文且包含“项目强制规则”",
+        "AGENTS.md 保留翻译后的项目说明，CLAUDE.md 不存在",
+        "AGENTS.md 默认加入“项目强制规则”，过程中不单独问是否添加",
         "AGENTS.md 不包含“记忆能力”章节",
         "提交标题匹配 ^[0-9]{6}："
       ]
