@@ -2,6 +2,8 @@
 name: kk-project-init
 description: 初始化个人工作区、命令速查和本地项目记忆，仅限显式调用 /kk-project-init
 disable-model-invocation: true
+license: MIT
+compatibility: Requires Python 3 and git. Designed for Claude Code.
 ---
 
 # 项目初始化（通用）
@@ -62,7 +64,7 @@ ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
 cd "$ROOT"
 test -f CLAUDE.md || echo "MISSING CLAUDE.md"
 test -f .claude/project-init.json && cat .claude/project-init.json
-python3 <skill-dir>/scripts/rename_personal_dir.py --detect
+python3 "${CLAUDE_SKILL_DIR}/scripts/rename_personal_dir.py" --detect
 ls -d */COMMANDS.md 2>/dev/null
 ```
 
@@ -110,15 +112,15 @@ ls -d */COMMANDS.md 2>/dev/null
 **新建分支**（项目没有个人目录，用户选择新建）：
 
 ```bash
-python3 <skill-dir>/scripts/rename_personal_dir.py --create --name <name> --dry-run
-python3 <skill-dir>/scripts/rename_personal_dir.py --create --name <name>
+python3 "${CLAUDE_SKILL_DIR}/scripts/rename_personal_dir.py" --create --name <name> --dry-run
+python3 "${CLAUDE_SKILL_DIR}/scripts/rename_personal_dir.py" --create --name <name>
 ```
 
 用户没有提供名称时，可以省略 `--name`，脚本会自动使用当前系统用户名：
 
 ```bash
-python3 <skill-dir>/scripts/rename_personal_dir.py --create --dry-run
-python3 <skill-dir>/scripts/rename_personal_dir.py --create
+python3 "${CLAUDE_SKILL_DIR}/scripts/rename_personal_dir.py" --create --dry-run
+python3 "${CLAUDE_SKILL_DIR}/scripts/rename_personal_dir.py" --create
 ```
 
 脚本会从 [命令模板](references/COMMANDS.template.md) 和 [记忆模板](references/MEMORY.template.md) 创建 `<name>/COMMANDS.md` 与 `<name>/memory.md`，并将 `/<name>/memory.md` 加入根目录 `.gitignore`。两个记录区从空白开始。
@@ -133,17 +135,17 @@ printf '{"personal_dir":"<name>"}\n' > .claude/project-init.json
 **沿用分支**（个人目录已存在且名称不变）：
 
 ```bash
-python3 <skill-dir>/scripts/rename_personal_dir.py --old <name> --name <name>
+python3 "${CLAUDE_SKILL_DIR}/scripts/rename_personal_dir.py" --old <name> --name <name>
 ```
 
 脚本补建缺失的 `memory.md` 和排除规则。多次执行会保留已有记忆内容。
 
 **重命名分支**（项目已有个人目录且需要改名）：
 
-优先运行本 skill 自带的脚本（`<skill-dir>` 是 SKILL.md 所在目录）：
+优先运行本 skill 自带的脚本（`${CLAUDE_SKILL_DIR}` 是 SKILL.md 所在目录）：
 
 ```bash
-python3 <skill-dir>/scripts/rename_personal_dir.py --name <name>
+python3 "${CLAUDE_SKILL_DIR}/scripts/rename_personal_dir.py" --name <name>
 ```
 
 脚本行为：

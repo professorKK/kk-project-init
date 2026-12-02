@@ -19,12 +19,32 @@
 git clone <repo-url> ~/.claude/skills/kk-project-init
 ```
 
-目录名保持 `kk-project-init`。
+目录名保持 `kk-project-init`。仓库根目录是 Claude Code 版本，保留 `disable-model-invocation: true`，因此只适用于 Claude Code；跨端分发的便携版本见下节。
 
 ## 使用
 
 1. 在项目根目录运行 `/init`，生成 `CLAUDE.md`
 2. 输入 `/kk-project-init`
+
+## 合规与分发
+
+Claude Code 扩展字段（例如 `disable-model-invocation`）不属于通用 Agent Skills 规范。Claude.ai、Skills API 和 `.skill` 打包只允许 `name`、`description`、`license`、`compatibility`、`metadata`、`allowed-tools` 六个 frontmatter 字段，直接打包仓库根目录会失败。
+
+需要跨端分发时，生成可移植版本：
+
+```bash
+python3 scripts/build_portable.py
+python3 /path/to/skill-creator/scripts/quick_validate.py dist/kk-project-init
+```
+
+`dist/kk-project-init/` 会：
+
+- 去掉 `disable-model-invocation` 等 Claude Code 专属字段；
+- 把 `${CLAUDE_SKILL_DIR}` 改写为相对脚本路径；
+- 把 `/init` 等 Claude Code 专属说法改成通用说法；
+- 加上“未被显式请求时停止”的正文提示。
+
+不要直接打包仓库根目录。
 
 ## 项目记忆
 
@@ -50,4 +70,4 @@ git clone <repo-url> ~/.claude/skills/kk-project-init
 
 ## License
 
-MIT
+MIT，见 [LICENSE](LICENSE)。
