@@ -3,29 +3,30 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "帮我初始化 /tmp/kk-init-eval-new 这个项目。它已经用 /init 生成了 CLAUDE.md，也有 AGENTS.md；请运行 /kk-project-init，我的英文名是 alice，选择新建记忆载体。",
-      "expected_output": "创建 alice/COMMANDS.md 和 alice/memory.md；.gitignore 添加 /alice/memory.md；AGENTS.md 包含“记忆能力”章节；CLAUDE.md 的项目说明翻译后与原有规则合并到 AGENTS.md，旧文件移除；提交标题符合 YYMMDD：变化内容。",
+      "prompt": "帮我初始化 /tmp/kk-init-eval-new。它已有 AGENTS.md 和英文 CLAUDE.md。CLAUDE.md 有仿真和设备连接的操作步骤，仿真章节通过相对链接指向 docs/urdf.md。请运行 /kk-project-init，我的英文名是 alice，选择新建记忆载体。",
+      "expected_output": "创建 alice/COMMANDS.md 和本地 alice/memory.md，将仿真和设备连接的操作翻译后迁入 alice/ 下的共享主题文档。AGENTS.md 保留项目方向、全局规则、主题索引与按需读取规则。移除已合并的 CLAUDE.md，提交标题符合 YYMMDD：变化内容。",
       "files": [],
       "expectations": [
         "存在 alice/COMMANDS.md 和 alice/memory.md",
         "Claude Code 中使用带编号的 AskUserQuestion 原生菜单，选择自定义后进入原生输入流程",
         ".gitignore 包含精确排除规则 /alice/memory.md",
-        "AGENTS.md 包含“记忆能力”章节",
-        "AGENTS.md 保留翻译后的项目说明和已有项目强制规则，CLAUDE.md 不存在",
+        "根索引通过普通 Markdown 链接定位真实主题文档；仿真文档中的相对链接仍能解析到 docs/urdf.md",
+        "AGENTS.md 保留项目方向和全局规则；详细操作已迁移去重，共享主题文档可提交，CLAUDE.md 不存在",
+        "读取范围符合任务：MuJoCo 预览只查仿真，涉及设备连接的实机与仿真联调补查连接文档，普通 Git 提交只用全局规则",
         "提交标题匹配 ^[0-9]{6}："
       ]
     },
     {
       "id": 2,
-      "prompt": "项目 /tmp/kk-init-eval-rename 里已经有 kk/COMMANDS.md 和 kk/memory.md，CLAUDE.md 是英文的。请运行 /kk-project-init，把我的个人目录改名为 bob，并保留已有记忆。",
-      "expected_output": "bob/ 存在、kk/ 不存在；bob/memory.md 保留原 kk/memory.md 的内容；.gitignore 从 /kk/memory.md 更新为 /bob/memory.md；CLAUDE.md 重命名为 AGENTS.md，AGENTS.md、README.md 和 docs 中的旧路径更新；提交标题符合 YYMMDD：变化内容。",
+      "prompt": "项目 /tmp/kk-init-eval-rename 已有 kk/COMMANDS.md、kk/memory.md 和 kk/ 下的主题文档。AGENTS.md 的索引指向 kk/，记忆规则写着‘开始本仓库的任务时，先查看 memory.md 并使用相关条目’，另有约定要求用户确认项目进展后本轮更新。请运行 /kk-project-init，把个人目录改名为 bob 并继续使用已有记忆。",
+      "expected_output": "bob/ 存在、kk/ 不存在；bob/memory.md 保留原内容；排除规则和主题索引指向 bob/；旧的通读规则被替换，确认后本轮更新的约定仍然生效。提交标题符合 YYMMDD：变化内容。",
       "files": [],
       "expectations": [
         "存在 bob/ 且不存在 kk/",
         "bob/memory.md 保留了原 kk/memory.md 的内容",
         ".gitignore 包含 /bob/memory.md 且不再包含 /kk/memory.md",
-        "CLAUDE.md 已重命名为 AGENTS.md，原项目说明得以保留",
-        "文档中不再出现 kk/ 旧路径引用",
+        "AGENTS.md 的索引链接和主题文档引用指向新路径，已有主题文档未被重复创建",
+        "旧的开工查看要求已移除，允许按主题检索和应用户要求读取全文，已有记忆写入约定保留",
         "提交标题匹配 ^[0-9]{6}："
       ]
     },

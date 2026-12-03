@@ -25,7 +25,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-from project_memory import MEMORY_FILE, create_memory, ensure_memory_ignored, remove_memory_ignore
+from project_memory import (
+    MEMORY_FILE,
+    create_memory,
+    ensure_memory_ignored,
+    git_path_is_ignored,
+    remove_memory_ignore,
+)
 
 NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
 DOC_FILES = ("AGENTS.md", "CLAUDE.md", "README.md")
@@ -129,7 +135,9 @@ def create_personal_dir(root: Path, name: str, *, in_git: bool, dry_run: bool = 
     print(f"已创建命令记录：{dest / 'COMMANDS.md'}")
 
 
-def replace_references(root: Path, old_name: str, new_name: str) -> list[tuple[Path, int]]:
+def replace_references(
+    root: Path, old_name: str, new_name: str, personal_docs: list[Path]
+) -> list[tuple[Path, int]]:
     """Update folder-name references in documentation files."""
     files: list[Path] = []
     for name in DOC_FILES:
@@ -138,6 +146,7 @@ def replace_references(root: Path, old_name: str, new_name: str) -> list[tuple[P
             files.append(path)
     for pattern in DOC_GLOBS:
         files.extend(root.glob(pattern))
+    files.extend(personal_docs)
 
     seen: set[Path] = set()
     patterns = [
@@ -315,8 +324,15 @@ def main() -> int:
 
     ensure_memory_ignored(root, old, in_git=in_git)
     ensure_memory_ignored(root, new, in_git=in_git)
+    personal_docs = []
+    for path in old.glob("*.md"):
+        if path.name == MEMORY_FILE or path.is_symlink() or not path.is_file():
+            continue
+        if in_git and git_path_is_ignored(root, path.relative_to(root).as_posix()):
+            continue
+        personal_docs.append(new / path.name)
     rename_dir(root, old, new, in_git=in_git)
-    changed = replace_references(root, old.name, args.name)
+    changed = replace_references(root, old.name, args.name, personal_docs)
     rename_configured_personal_dir(root, old.name, args.name)
     remove_memory_ignore(root, old)
     ensure_memory_ignored(root, new, in_git=in_git)

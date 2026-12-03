@@ -15,7 +15,7 @@ def memory_ignore_rule(directory: Path) -> bytes:
     return f"/{escaped_name}/{MEMORY_FILE}".encode("utf-8")
 
 
-def memory_is_ignored(root: Path, relative_path: str) -> bool:
+def git_path_is_ignored(root: Path, relative_path: str) -> bool:
     return subprocess.run(
         ["git", "-C", str(root), "check-ignore", "-q", "--", relative_path],
         check=False,
@@ -42,7 +42,7 @@ def ensure_memory_ignored(root: Path, directory: Path, *, in_git: bool) -> None:
         with ignore_file.open("ab") as file:
             file.write(separator + rule + b"\n")
 
-    if in_git and not memory_is_ignored(root, relative_path):
+    if in_git and not git_path_is_ignored(root, relative_path):
         raise SystemExit(f"{relative_path} 仍未被 Git 排除，请检查覆盖该规则的 .gitignore。")
 
 
